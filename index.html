@@ -1,0 +1,2142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AETHERIS // OMEGA SYNESTHESIA</title>
+<style>
+  :root {
+    --bg: #020307;
+    /* Apple Glassmorphism Tokens */
+    --glass-bg: rgba(24, 27, 38, 0.42);
+    --glass-bg-elevated: rgba(28, 32, 46, 0.56);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-border-subtle: rgba(255, 255, 255, 0.08);
+    --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.24), inset 0 0 18px rgba(255, 255, 255, 0.03);
+    --glass-shadow: 0 18px 42px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --text: #f6f8fd;
+    --muted: rgba(235, 240, 255, 0.62);
+    --c1: #4f7cff;
+    --c2: #a855f7;
+    --c3: #00d4b6;
+    --c4: #ff5c8a;
+    --c5: #ffb84d;
+    --c6: #38bdf8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  canvas#glCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+
+  .hud-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  body.hud-hidden .hud-layer { opacity: 0; }
+  body.hud-hidden { cursor: none; }
+
+  /* Superficie Apple Glass reutilizable */
+  .apple-glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(36px) saturate(185%);
+    -webkit-backdrop-filter: blur(36px) saturate(185%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+  }
+
+  /* Top Bar */
+  .top-bar {
+    position: absolute;
+    top: 18px;
+    left: 22px;
+    right: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    border-radius: 999px;
+  }
+
+  .brand-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--c1), var(--c4));
+    box-shadow: 0 0 14px var(--c1);
+  }
+
+  .brand-title { font-size: 12px; font-weight: 700; letter-spacing: 0.9px; }
+  .brand-sub { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+  .telemetry-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-left: 12px;
+    border-left: 1px solid rgba(255,255,255,0.14);
+  }
+  .signal-meter {
+    display: flex;
+    align-items: flex-end;
+    gap: 2.5px;
+    height: 15px;
+  }
+  .sig-bar {
+    width: 3px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--c1);
+  }
+  .sig-bar:nth-child(2) { background: var(--c2); }
+  .sig-bar:nth-child(3) { background: var(--c3); }
+  .sig-bar:nth-child(4) { background: var(--c4); }
+  .sig-bar:nth-child(5) { background: var(--c5); }
+
+  .meta-tags {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .tag-pill {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.88);
+  }
+
+  .top-actions {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .pill-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.28);
+    transform: translateY(-0.5px);
+  }
+  .pill-btn.active {
+    border-color: rgba(255, 255, 255, 0.32);
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .swatches { display: inline-flex; align-items: center; gap: 4px; }
+  .swatch {
+    width: 10px; height: 10px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.45);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    transition: background-color 0.5s ease;
+  }
+
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.35); }
+  .status-dot.live { background: #30d158; box-shadow: 0 0 10px #30d158; }
+
+  /* Now Playing Card (Apple Glass Widget con Mini-Espectro en Vivo) */
+  .now-playing {
+    position: absolute;
+    left: 22px;
+    bottom: 86px;
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 11px 14px;
+    border-radius: 20px;
+    width: 368px;
+    max-width: calc(100vw - 44px);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .now-playing:hover {
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+
+  .cover-box {
+    width: 66px;
+    height: 66px;
+    border-radius: 14px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: rgba(15, 18, 28, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    position: relative;
+  }
+  .cover-box canvas { width: 100%; height: 100%; display: block; }
+
+  .track-meta { min-width: 0; flex: 1; }
+  .track-badge {
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: var(--c3);
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .track-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    letter-spacing: -0.2px;
+  }
+  .track-artist {
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+    cursor: pointer;
+  }
+
+  /* Mini-espectro estilo iOS/macOS dentro de la tarjeta */
+  .mini-wave-wrap {
+    margin-top: 7px;
+    height: 16px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+  }
+  canvas#miniWaveCanvas {
+    width: 100%;
+    height: 16px;
+    display: block;
+  }
+
+  .track-actions { display: flex; flex-direction: column; gap: 5px; }
+  .icon-mini-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.75);
+    cursor: pointer;
+    width: 27px; height: 27px;
+    border-radius: 9px;
+    font-size: 11.5px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s ease;
+  }
+  .icon-mini-btn:hover { color: #fff; background: rgba(255,255,255,0.18); }
+
+  /* Bottom Control Dock en 1 sola fila limpia sin apiñamiento */
+  .bottom-dock {
+    position: absolute;
+    bottom: 18px;
+    left: 22px;
+    right: 22px;
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    flex-wrap: nowrap;
+  }
+
+  .modes-scroll {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .modes-scroll::-webkit-scrollbar { display: none; }
+
+  .mode-btn {
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .mode-btn:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.10);
+  }
+  .mode-btn.active {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.32);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 4px 12px rgba(0,0,0,0.25);
+  }
+  .mode-num { opacity: 0.55; margin-right: 4px; font-size: 11px; }
+
+  .controls-group { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+  .toggle-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .toggle-chip.active {
+    color: #fff;
+    border-color: var(--c3);
+    background: rgba(0, 212, 182, 0.20);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+
+  select.palette-select {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    outline: none;
+    cursor: pointer;
+  }
+  select.palette-select option { background: #141722; color: #f3f4f8; }
+
+  .slider-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 52px;
+    height: 4px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.20);
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 13px; height: 13px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+    cursor: pointer;
+  }
+
+  /* Modales Apple Glass */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(2, 4, 10, 0.58);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    width: 100%;
+    max-width: 540px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--glass-bg-elevated);
+    backdrop-filter: blur(44px) saturate(190%);
+    -webkit-backdrop-filter: blur(44px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 30px 70px rgba(0, 0, 0, 0.72);
+    border-radius: 26px;
+    padding: 24px;
+  }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .modal-title { font-size: 16.5px; font-weight: 700; letter-spacing: -0.2px; }
+  .close-btn {
+    background: rgba(255,255,255,0.10);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: var(--text);
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .close-btn:hover { background: rgba(255,255,255,0.20); }
+
+  .source-grid { display: grid; gap: 10px; }
+  .source-card {
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.11);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    transition: all 0.22s ease;
+  }
+  .source-card:hover {
+    background: rgba(255,255,255,0.12);
+    border-color: rgba(255,255,255,0.26);
+  }
+  .source-card h4 { font-size: 13.5px; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; }
+  .source-card p { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .badge-rec { font-size: 10px; padding: 2px 8px; border-radius: 999px; background: rgba(48, 209, 88, 0.22); color: #6ee7b7; font-weight: 600; }
+
+  .device-row { display: flex; gap: 8px; margin-top: 8px; }
+  .device-row select {
+    flex: 1; background: rgba(15, 18, 28, 0.75); border: 1px solid rgba(255,255,255,0.16);
+    color: var(--text); padding: 7px 10px; border-radius: 11px; font-size: 12px;
+  }
+  .device-row button {
+    padding: 7px 14px; border-radius: 11px; border: none;
+    background: var(--c1); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+
+  /* Guía Paso a Paso */
+  .guide-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+    background: rgba(255,255,255,0.06);
+    padding: 4px;
+    border-radius: 13px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .guide-tab {
+    flex: 1;
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .guide-tab.active {
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+  .guide-pane { display: none; }
+  .guide-pane.active { display: grid; gap: 10px; }
+
+  .step-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 15px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.10);
+  }
+  .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(79, 124, 255, 0.25);
+    color: #93c5fd;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-body h5 { font-size: 13px; margin-bottom: 3px; color: #fff; }
+  .step-body p { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+  /* Calibrador Visual de Recorte de Carátula */
+  .crop-preview-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    background: rgba(6, 8, 14, 0.85);
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.18);
+    cursor: crosshair;
+  }
+  .crop-preview-wrap canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .crop-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .crop-slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .crop-slider-row input { width: 100%; }
+
+  .toast {
+    position: fixed;
+    top: 70px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    z-index: 40;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(24, 28, 42, 0.78);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255,255,255,0.22);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 10px 28px rgba(0,0,0,0.45);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<canvas id="glCanvas"></canvas>
+
+<div class="hud-layer">
+  <!-- Barra Superior Apple Glass -->
+  <div class="top-bar">
+    <div class="brand apple-glass">
+      <div class="brand-dot"></div>
+      <div>
+        <div class="brand-title">AETHERIS // OMEGA</div>
+        <div class="brand-sub" id="modeSubtitle">5 · Iridescent Plasma Silk</div>
+      </div>
+      <div class="telemetry-box" title="5 Bandas Psicoacústicas · BPM · Clima Musical">
+        <div class="signal-meter">
+          <div class="sig-bar" id="b0"></div>
+          <div class="sig-bar" id="b1"></div>
+          <div class="sig-bar" id="b2"></div>
+          <div class="sig-bar" id="b3"></div>
+          <div class="sig-bar" id="b4"></div>
+        </div>
+        <div class="meta-tags">
+          <span class="tag-pill" id="bpmTag">-- BPM</span>
+          <span class="tag-pill" id="moodTag">CALM</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="pill-btn apple-glass active" id="albumColorBtn" title="Paleta de 6 colores extraída de la carátula">
+        <span class="status-dot live" id="albumDot"></span>
+        <span>6-Color Álbum</span>
+        <span class="swatches">
+          <span class="swatch" id="sw1" style="background:#4f7cff"></span>
+          <span class="swatch" id="sw2" style="background:#a855f7"></span>
+          <span class="swatch" id="sw3" style="background:#00d4b6"></span>
+          <span class="swatch" id="sw4" style="background:#ff5c8a"></span>
+          <span class="swatch" id="sw5" style="background:#ffb84d"></span>
+          <span class="swatch" id="sw6" style="background:#38bdf8"></span>
+        </span>
+      </button>
+
+      <button class="pill-btn apple-glass" id="openSourceBtn">
+        <span class="status-dot" id="audioDot"></span>
+        <span id="audioSourceLabel">Conectar Música</span>
+      </button>
+
+      <button class="pill-btn apple-glass" id="openGuideBtn" title="Guía paso a paso para macOS y Windows">? Guía</button>
+
+      <button class="pill-btn apple-glass" id="fullscreenBtn" title="Pantalla Completa (F)">⛶</button>
+    </div>
+  </div>
+
+  <!-- Tarjeta Now Playing Estilo Apple Glass con Forma de Onda -->
+  <div class="now-playing apple-glass" id="nowPlayingCard">
+    <div class="cover-box" title="Pulsa ⊞ para calibrar el recorte de la carátula o arrastra una imagen">
+      <canvas id="liveCoverCanvas" width="132" height="132"></canvas>
+    </div>
+    <div class="track-meta">
+      <div class="track-badge" id="trackSourceBadge">Motor WebGL 60 FPS · Listo</div>
+      <div class="track-title" id="trackTitle" title="Clic para escribir canción">Aetheris Omega Synesthesia</div>
+      <div class="track-artist" id="trackArtist" title="Clic para escribir artista">Pulsa "Conectar Música" o "? Guía" para empezar</div>
+      <div class="mini-wave-wrap">
+        <canvas id="miniWaveCanvas" width="240" height="32"></canvas>
+      </div>
+    </div>
+    <div class="track-actions">
+      <button class="icon-mini-btn" id="editTrackBtn" title="Editar canción y artista (T)">✎</button>
+      <button class="icon-mini-btn" id="openCropModalBtn" title="Calibrar recorte exacto de carátula (C)">⊞</button>
+    </div>
+  </div>
+
+  <!-- Barra Inferior Apple Glass -->
+  <div class="bottom-dock apple-glass">
+    <div class="modes-scroll" id="modesBar">
+      <button class="mode-btn" data-mode="0"><span class="mode-num">1</span>Galactic Nebula</button>
+      <button class="mode-btn" data-mode="1"><span class="mode-num">2</span>Ferrofluid</button>
+      <button class="mode-btn" data-mode="2"><span class="mode-num">3</span>Singularity</button>
+      <button class="mode-btn" data-mode="3"><span class="mode-num">4</span>Astral Lotus</button>
+      <button class="mode-btn active" data-mode="4"><span class="mode-num">5</span>Plasma Silk</button>
+    </div>
+
+    <div class="controls-group">
+      <button class="toggle-chip" id="autoVjBtn" title="Alterna mundos automáticamente cada 35s (A)">Auto VJ</button>
+
+      <select class="palette-select" id="paletteSelect" title="Paleta de 6 colores">
+        <option value="auto">Álbum (6 Colores)</option>
+        <option value="bocanada">Cerati · Bocanada</option>
+        <option value="darkside">Pink Floyd · Prism</option>
+        <option value="interstellar">Interstellar Gargantua</option>
+        <option value="aurora">Boreal Synesthesia</option>
+        <option value="cyber">Tokyo Midnight</option>
+      </select>
+
+      <div class="slider-item" title="Sensibilidad musical">
+        <span>Sensibilidad</span>
+        <input type="range" id="reactSlider" min="0.6" max="2.6" step="0.1" value="1.35" />
+      </div>
+
+      <div class="slider-item" title="Velocidad de flujo orgánico">
+        <span>Flujo</span>
+        <input type="range" id="flowSlider" min="0.4" max="2.0" step="0.05" value="1.0" />
+      </div>
+
+      <div class="slider-item" title="Exposición lumínica HDR">
+        <span>Exposición</span>
+        <input type="range" id="glowSlider" min="0.45" max="1.35" step="0.05" value="0.95" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 1: Conectar Música -->
+<div class="modal-backdrop" id="sourceModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">Conectar Música y Carátula en Vivo</div>
+      <button class="close-btn" data-close="sourceModal">✕</button>
+    </div>
+
+    <div class="source-grid">
+      <button class="source-card" id="captureScreenAudioBtn">
+        <h4>
+          <span>1. Audio del Sistema + Color 6D en Vivo (Spotify / Tidal)</span>
+          <span class="badge-rec">Recomendado Chrome</span>
+        </h4>
+        <p>Elige <strong>"Toda la pantalla"</strong> y marca <strong>"Compartir también el audio del sistema"</strong>. Encuadra automáticamente la esquina inferior izquierda de Spotify/Tidal en macOS.</p>
+      </button>
+
+      <button class="source-card" id="linkWindowOnlyBtn">
+        <h4><span>2. Vincular Solo Ventana de Spotify / Tidal (Carátula HD)</span></h4>
+        <p>Ideal si ya escuchas por <strong>BlackHole / DAC</strong>: selecciona la ventana de Spotify o Tidal para capturar la carátula sin barras del sistema.</p>
+      </button>
+
+      <div class="source-card" style="cursor:default;">
+        <h4><span>3. Entrada Directa / BlackHole 2ch / Loopback</span></h4>
+        <p>Audio sin pérdida desde tu interfaz virtual en macOS o Windows.</p>
+        <div class="device-row">
+          <select id="audioDeviceSelect"><option value="">Cargando dispositivos...</option></select>
+          <button id="connectDeviceBtn">Conectar</button>
+        </div>
+      </div>
+
+      <button class="source-card" id="openLocalFileBtn">
+        <h4><span>4. Archivo Local (FLAC, WAV, MP3, M4A)</span></h4>
+        <p>Lee automáticamente Título, Artista y Carátula incrustada. También puedes arrastrar canciones o imágenes directamente a la pantalla.</p>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 2: Calibrador Exacto de Carátula -->
+<div class="modal-backdrop" id="cropModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">Calibrar Encuadre de Carátula</div>
+      <button class="close-btn" data-close="cropModal">✕</button>
+    </div>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:10px; line-height:1.4;">
+      Haz clic sobre la carátula en la vista previa o ajusta los controles para encuadrar exactamente la portada de Spotify o Tidal.
+    </p>
+    <div class="crop-preview-wrap" id="cropPreviewWrap">
+      <canvas id="cropPreviewCanvas" width="480" height="300"></canvas>
+    </div>
+    <div class="crop-controls">
+      <div class="crop-slider-row">
+        <span>Posición Horizontal (X)</span>
+        <input type="range" id="cropXSlider" min="0" max="0.95" step="0.002" value="0.011" />
+      </div>
+      <div class="crop-slider-row">
+        <span>Posición Vertical (Y)</span>
+        <input type="range" id="cropYSlider" min="0" max="0.95" step="0.002" value="0.835" />
+      </div>
+      <div class="crop-slider-row">
+        <span>Tamaño del Cuadro</span>
+        <input type="range" id="cropSizeSlider" min="0.025" max="0.35" step="0.002" value="0.062" />
+      </div>
+      <div class="crop-slider-row" style="justify-content:flex-end;">
+        <button class="pill-btn apple-glass" id="resetCropBtn" style="justify-content:center;">Preset Spotify macOS</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 3: Guía Paso a Paso -->
+<div class="modal-backdrop" id="guideModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">Cómo usar Aetheris Omega — Paso a Paso</div>
+      <button class="close-btn" data-close="guideModal">✕</button>
+    </div>
+
+    <div class="guide-tabs">
+      <button class="guide-tab active" data-tab="mac">macOS (Chrome)</button>
+      <button class="guide-tab" data-tab="win">Windows (Chrome/Edge)</button>
+      <button class="guide-tab" data-tab="keys">Atajos y Trucos</button>
+    </div>
+
+    <div class="guide-pane active" id="tab-mac">
+      <div class="step-item">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h5>Abre en Google Chrome o Brave</h5>
+          <p>Asegúrate de usar <strong>Google Chrome</strong> (Safari no permite capturar el audio interno del Mac). Dale Play a tu música en <strong>Spotify, Tidal o Apple Music</strong>.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h5>Sincroniza el Audio del Sistema</h5>
+          <p>Pulsa <strong>"Conectar Música"</strong> → elige la opción 1 → selecciona la pestaña <strong>"Toda la pantalla"</strong> y marca la casilla <strong>"Compartir también el audio del sistema"</strong>.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h5>Carátula Automática + Ajuste Fino (⊞)</h5>
+          <p>El recorte ya viene calibrado para la carátula inferior izquierda de Spotify en macOS. Si usas otro reproductor, pulsa <code>⊞</code> y haz clic sobre su portada.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <h5>Modo Inmersivo Total</h5>
+          <p>Pulsa <code>F</code> para pantalla completa y <code>A</code> para activar <strong>Auto VJ</strong>. La barra de controles desaparecerá sola tras 4.5 segundos sin mover el mouse.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="guide-pane" id="tab-win">
+      <div class="step-item">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h5>Abre en Chrome o Microsoft Edge</h5>
+          <p>Inicia Spotify, Tidal o YouTube Music en tu PC con Windows.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h5>Comparte Pantalla con Audio</h5>
+          <p>Haz clic en <strong>"Conectar Música"</strong> → Opción 1 → selecciona <strong>"Pantalla completa"</strong> y activa el interruptor <strong>"Compartir audio del sistema"</strong> abajo a la izquierda antes de aceptar.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h5>Ajusta Sensibilidad y Carátula</h5>
+          <p>Comprueba que las 5 barritas junto al título se muevan al ritmo. Usa <code>⊞</code> para encuadrar la carátula o arrastra cualquier imagen sobre la pantalla.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="guide-pane" id="tab-keys">
+      <div class="step-item">
+        <div class="step-num">⌨</div>
+        <div class="step-body">
+          <h5>Atajos de Teclado</h5>
+          <p><code>1</code> a <code>5</code> Cambiar de mundo visual · <code>A</code> Activar/desactivar Auto VJ · <code>F</code> Pantalla completa · <code>H</code> Ocultar/mostrar interfaz · <code>C</code> Calibrar carátula · <code>T</code> Editar título.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">♫</div>
+        <div class="step-body">
+          <h5>Archivos Locales FLAC / WAV / MP3</h5>
+          <p>Puedes arrastrar cualquier canción desde tu computadora directamente a la ventana del navegador: leerá título, artista, carátula y colores sin configurar nada.</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">🎨</div>
+        <div class="step-body">
+          <h5>Pegar Carátula al Instante</h5>
+          <p>Si copias cualquier imagen de internet o portada de álbum, pulsa <code>Cmd + V</code> (Mac) o <code>Ctrl + V</code> (Windows) y los 6 colores se adaptarán al instante.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="audio/*,image/*" style="display:none" />
+<audio id="localAudio" crossorigin="anonymous" style="display:none"></audio>
+<video id="screenVideo" autoplay muted playsinline style="display:none"></video>
+<canvas id="samplerCanvas" width="96" height="96" style="display:none"></canvas>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const glCanvas = document.getElementById('glCanvas');
+  const gl = glCanvas.getContext('webgl', {
+    antialias: false,
+    depth: false,
+    stencil: false,
+    alpha: false,
+    powerPreference: 'high-performance'
+  });
+  if (!gl) {
+    alert('Tu navegador no soporta WebGL.');
+    return;
+  }
+
+  const samplerCanvas = document.getElementById('samplerCanvas');
+  const samplerCtx = samplerCanvas.getContext('2d', { willReadFrequently: true });
+  const liveCoverCanvas = document.getElementById('liveCoverCanvas');
+  const liveCoverCtx = liveCoverCanvas.getContext('2d');
+  const cropPreviewCanvas = document.getElementById('cropPreviewCanvas');
+  const cropPreviewCtx = cropPreviewCanvas.getContext('2d');
+  const miniWaveCanvas = document.getElementById('miniWaveCanvas');
+  const miniWaveCtx = miniWaveCanvas.getContext('2d');
+
+  const screenVideo = document.getElementById('screenVideo');
+  const localAudio = document.getElementById('localAudio');
+  const fileInput = document.getElementById('fileInput');
+
+  const MODES = [
+    'Galactic Nebula Flight',
+    'Quantum Ferrofluid',
+    'Hyperdimensional Singularity',
+    'Astral Lotus Mandala',
+    'Iridescent Plasma Silk'
+  ];
+
+  const PALETTES_6 = {
+    bocanada: [
+      [0.10, 0.35, 0.85], [0.05, 0.68, 0.82], [0.42, 0.25, 0.88],
+      [0.08, 0.85, 0.72], [0.65, 0.38, 0.95], [0.18, 0.52, 0.96]
+    ],
+    darkside: [
+      [0.12, 0.65, 0.95], [0.92, 0.20, 0.55], [0.98, 0.72, 0.15],
+      [0.15, 0.88, 0.55], [0.62, 0.22, 0.92], [0.95, 0.38, 0.22]
+    ],
+    interstellar: [
+      [0.96, 0.58, 0.18], [0.18, 0.42, 0.88], [0.98, 0.82, 0.45],
+      [0.45, 0.24, 0.72], [0.12, 0.72, 0.85], [0.85, 0.32, 0.25]
+    ],
+    aurora: [
+      [0.06, 0.85, 0.62], [0.22, 0.45, 0.95], [0.68, 0.24, 0.92],
+      [0.14, 0.92, 0.82], [0.92, 0.32, 0.68], [0.35, 0.78, 0.98]
+    ],
+    cyber: [
+      [0.95, 0.18, 0.58], [0.08, 0.82, 0.92], [0.55, 0.18, 0.95],
+      [0.98, 0.55, 0.15], [0.15, 0.45, 0.98], [0.12, 0.92, 0.65]
+    ]
+  };
+
+  // Coordenadas calibradas exactamente según captura de pantalla completa en macOS (Spotify / Tidal arriba del Dock)
+  const MAC_FULLSCREEN_CROP = { x: 0.011, y: 0.835, size: 0.062 };
+  const WINDOW_CROP         = { x: 0.015, y: 0.885, size: 0.072 };
+
+  const state = {
+    mode: 4, // Inicia en Iridescent Plasma Silk (tela / plasma iridiscente)
+    autoVj: false,
+    lastVjSwitch: performance.now(),
+    paletteMode: 'auto',
+    crop: { ...MAC_FULLSCREEN_CROP },
+    reactivity: 1.35,
+    flowMult: 1.0,
+    exposure: 0.95,
+    time: 0,
+    dt: 0.016,
+    renderScale: 1.0,
+    colors: PALETTES_6.aurora.map(c => [...c]),
+    targetColors: PALETTES_6.aurora.map(c => [...c]),
+    audioActive: false,
+    videoLinked: false,
+    agcPeak: 0.35,
+    agcFloor: 0.04,
+    subBass: 0,
+    bass: 0,
+    lowMid: 0,
+    vocalMid: 0,
+    brilliance: 0,
+    centroid: 0.35,
+    spread: 0.4,
+    harmonicRatio: 0.5,
+    rmsEnergy: 0,
+    prevEnergy: 0,
+    travelPhase: 0,
+    morphPhase: 0,
+    springPulse: 0,
+    springVel: 0,
+    bpm: 0,
+    lastBeatTime: 0,
+    beatIntervals: [],
+    freqData: new Uint8Array(512),
+    waveData: new Uint8Array(512)
+  };
+
+  // =========================================================================
+  // SHADERS WEBGL (Con Modo 5 Iridescent Plasma Silk de alta complejidad)
+  // =========================================================================
+  const VERT_SRC = `
+    attribute vec2 aPos;
+    void main() {
+      gl_Position = vec4(aPos, 0.0, 1.0);
+    }
+  `;
+
+  const FRAG_SRC = `
+    precision mediump float;
+
+    uniform vec2 uRes;
+    uniform float uTime;
+    uniform int uMode;
+    uniform float uExposure;
+
+    uniform vec3 uC0;
+    uniform vec3 uC1;
+    uniform vec3 uC2;
+    uniform vec3 uC3;
+    uniform vec3 uC4;
+    uniform vec3 uC5;
+
+    uniform vec4 uBands1;   // x: subBass, y: bass, z: lowMid, w: vocalMid
+    uniform vec4 uBands2;   // x: brilliance, y: centroid, z: spread, w: harmonicRatio
+    uniform vec4 uMotion;   // x: travelPhase, y: morphPhase, z: springPulse, w: rmsEnergy
+
+    vec3 samplePalette6(float t) {
+      t = fract(t) * 6.0;
+      float i = floor(t);
+      float f = smoothstep(0.0, 1.0, fract(t));
+      if (i < 1.0) return mix(uC0, uC1, f);
+      if (i < 2.0) return mix(uC1, uC2, f);
+      if (i < 3.0) return mix(uC2, uC3, f);
+      if (i < 4.0) return mix(uC3, uC4, f);
+      if (i < 5.0) return mix(uC4, uC5, f);
+      return mix(uC5, uC0, f);
+    }
+
+    mat2 rot2(float a) {
+      float s = sin(a), c = cos(a);
+      return mat2(c, -s, s, c);
+    }
+
+    float gyroid3(vec3 p) {
+      return dot(sin(p), cos(p.yzx));
+    }
+
+    // FBM de 4 octavas rotadas para tela líquida y nebulosas sin patrones repetitivos
+    float silkFbm(vec3 p) {
+      float n = gyroid3(p) * 0.52;
+      p.xy *= rot2(0.62);
+      p = p * 1.95 + vec3(1.7, -2.3, 1.1);
+      n += gyroid3(p) * 0.28;
+      p.yz *= rot2(0.48);
+      p = p * 2.04 + vec3(-1.3, 1.9, -2.1);
+      n += gyroid3(p) * 0.13;
+      p = p * 2.12 + vec3(0.9, -1.4, 1.8);
+      n += gyroid3(p) * 0.07;
+      return n * 0.5 + 0.5;
+    }
+
+    float hash21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
+    // -----------------------------------------------------------------------
+    // MODO 1: GALACTIC NEBULA FLIGHT
+    // -----------------------------------------------------------------------
+    vec3 sceneGalacticNebula(vec2 uv) {
+      float travel = uMotion.x * 2.2;
+      float pulse = uMotion.z;
+      float sub = uBands1.x;
+      float bass = uBands1.y;
+      float mid = uBands1.z;
+      float vocal = uBands1.w;
+      float brill = uBands2.x;
+      float centroid = uBands2.y;
+
+      vec2 curve = vec2(sin(uTime * 0.22) * 0.32, cos(uTime * 0.18) * 0.22) * (0.5 + mid * 0.5);
+      vec3 ro = vec3(curve.x, curve.y, travel);
+      vec3 rd = normalize(vec3(uv - curve * 0.4, 1.15 + pulse * 0.06));
+      rd.xy *= rot2(sin(uTime * 0.16) * 0.16 + (mid - 0.3) * 0.14);
+
+      vec3 col = vec3(0.0);
+      float t = 0.45;
+      for (int i = 0; i < 14; i++) {
+        vec3 p = ro + rd * t;
+        vec2 tunnelCenter = vec2(sin(p.z * 0.24) * 0.48, cos(p.z * 0.20) * 0.38);
+        float tunnelRadius = length(p.xy - tunnelCenter);
+
+        vec3 q = p * 0.75 + vec3(0.0, 0.0, uMotion.y * 0.35);
+        float n = silkFbm(q + vec3(gyroid3(q * 1.3)) * (0.25 + vocal * 0.22));
+
+        float density = smoothstep(0.45 - sub * 0.08, 0.85, n) * smoothstep(0.18, 1.35, tunnelRadius);
+        vec3 nebCol = samplePalette6(n * 1.4 + p.z * 0.05 + centroid * 0.45);
+
+        float glowBoost = 0.055 + mid * 0.055 + vocal * 0.045;
+        col += nebCol * density * glowBoost * exp(-t * 0.14);
+        t += 0.42;
+      }
+
+      for (int layer = 0; layer < 3; layer++) {
+        float fl = float(layer);
+        vec2 stUv = uv * (2.6 + fl * 1.8);
+        stUv *= rot2(fl * 1.05 + uTime * 0.025);
+        stUv += vec2(fl * 3.7, -travel * (0.32 + fl * 0.20));
+        vec2 id = floor(stUv);
+        vec2 gv = fract(stUv) - 0.5;
+        float rnd = hash21(id + fl * 19.0);
+        if (rnd > 0.70) {
+          vec2 offset = vec2(fract(rnd * 31.7) - 0.5, fract(rnd * 73.1) - 0.5) * 0.65;
+          float d = length(gv - offset);
+          float twinkle = 0.7 + 0.3 * sin(uTime * 3.2 + rnd * 40.0);
+          float star = smoothstep((0.015 + brill * 0.012) * twinkle, 0.0, d);
+          col += samplePalette6(rnd * 6.0 + centroid) * star * (0.6 + brill * 0.65);
+        }
+      }
+
+      float coreDist = length(uv - curve * 0.35);
+      col += samplePalette6(uMotion.y * 0.1 + centroid) * exp(-coreDist * 3.0) * (0.16 + bass * 0.24);
+      return col;
+    }
+
+    // -----------------------------------------------------------------------
+    // MODO 2: QUANTUM FERROFLUID
+    // -----------------------------------------------------------------------
+    float mapFerro(vec3 p) {
+      float t = uMotion.y * 0.85;
+      p.xz *= rot2(t * 0.35);
+      p.xy *= rot2(t * 0.22);
+
+      float sub = uBands1.x;
+      float bass = uBands1.y;
+      float vocal = uBands1.w;
+      float brill = uBands2.x;
+
+      float r = length(p);
+      float disp =
+        sin(p.x * 3.2 + t * 1.6) * cos(p.y * 3.2 - t * 1.4) * sin(p.z * 3.2 + t * 1.2) * (0.28 + bass * 0.36) +
+        sin(p.x * 7.2 - t * 2.2) * sin(p.y * 7.2 + t * 1.9) * (0.08 + vocal * 0.16) +
+        gyroid3(p * 4.2 + t) * (0.035 + brill * 0.065);
+
+      return r - (1.05 + sub * 0.25 + disp);
+    }
+
+    vec3 calcNormalFerro(vec3 p) {
+      vec2 e = vec2(0.005, 0.0);
+      return normalize(vec3(
+        mapFerro(p + e.xyy) - mapFerro(p - e.xyy),
+        mapFerro(p + e.yxy) - mapFerro(p - e.yxy),
+        mapFerro(p + e.yyx) - mapFerro(p - e.yyx)
+      ));
+    }
+
+    vec3 sceneQuantumFerrofluid(vec2 uv) {
+      vec3 ro = vec3(0.0, 0.0, 3.1 - uMotion.z * 0.16);
+      vec3 rd = normalize(vec3(uv, -1.35));
+      vec3 col = samplePalette6(uv.y * 0.35 + uMotion.y * 0.08) * exp(-length(uv) * 1.8) * (0.18 + uBands1.z * 0.22);
+
+      float t = 0.0;
+      float minDist = 100.0;
+      bool hit = false;
+      vec3 p;
+
+      for (int i = 0; i < 48; i++) {
+        p = ro + rd * t;
+        float d = mapFerro(p);
+        minDist = min(minDist, d);
+        if (d < 0.004) { hit = true; break; }
+        if (t > 5.2) break;
+        t += d * 0.75;
+      }
+
+      if (hit) {
+        vec3 n = calcNormalFerro(p);
+        vec3 v = -rd;
+        float fresnel = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+
+        float irid = dot(n, vec3(0.6, 0.7, 0.4)) * 0.8 + length(p) * 1.4 + uBands2.y * 0.5;
+        vec3 baseCol = samplePalette6(irid);
+        vec3 rimCol  = samplePalette6(irid + 0.38);
+
+        vec3 l1 = normalize(vec3(1.2, 1.5, 1.4));
+        vec3 l2 = normalize(vec3(-1.4, -0.8, 1.0));
+        float diff1 = max(dot(n, l1), 0.0);
+        float diff2 = max(dot(n, l2), 0.0);
+        float spec = pow(max(dot(reflect(-l1, n), v), 0.0), 26.0);
+
+        col = baseCol * (0.22 + diff1 * 0.65) +
+              rimCol * (diff2 * 0.45 + fresnel * (0.85 + uBands2.x * 0.6)) +
+              vec3(1.0) * spec * (0.35 + uBands2.x * 0.45) * 0.55;
+      } else {
+        float aura = exp(-minDist * (5.5 - uBands1.y * 1.5));
+        col += samplePalette6(atan(uv.y, uv.x) / 6.2831 + uMotion.y * 0.1) * aura * 0.45;
+      }
+      return col;
+    }
+
+    // -----------------------------------------------------------------------
+    // MODO 3: HYPERDIMENSIONAL SINGULARITY
+    // -----------------------------------------------------------------------
+    vec3 sceneSingularity(vec2 uv) {
+      float travel = uMotion.x * 2.1;
+      float sub = uBands1.x;
+      float bass = uBands1.y;
+      float mid = uBands1.z;
+      float vocal = uBands1.w;
+      float brill = uBands2.x;
+      float centroid = uBands2.y;
+
+      vec3 ro = vec3(sin(travel * 0.28) * 0.7, cos(travel * 0.22) * 0.55, travel);
+      vec3 lookAhead = vec3(sin((travel + 1.8) * 0.28) * 0.7, cos((travel + 1.8) * 0.22) * 0.55, travel + 1.8);
+      vec3 fwd = normalize(lookAhead - ro);
+      vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));
+      vec3 up = cross(fwd, right);
+
+      vec3 rd = normalize(fwd * (1.1 + uMotion.z * 0.06) + uv.x * right + uv.y * up);
+      rd.xy *= rot2(sin(uTime * 0.18) * 0.22);
+
+      vec3 col = vec3(0.0);
+      float t = 0.25;
+
+      for (int i = 0; i < 20; i++) {
+        vec3 p = ro + rd * t;
+        vec2 center = vec2(sin(p.z * 0.28) * 0.7, cos(p.z * 0.22) * 0.55);
+        vec2 dxy = p.xy - center;
+        float distFromAxis = length(dxy);
+        float angle = atan(dxy.y, dxy.x);
+
+        float wallRadius = 0.92 + sin(angle * 4.0 + p.z * 1.4) * (0.14 + bass * 0.16)
+                                + cos(angle * 7.0 - p.z * 2.1) * (0.06 + vocal * 0.10);
+
+        float shell = exp(-abs(distFromAxis - wallRadius) * (8.5 - mid * 2.5));
+        float grid = pow(abs(sin(angle * 6.0 + p.z * 1.2) * cos(p.z * 2.6 + gyroid3(p * 1.6) * 0.6)), 3.0);
+
+        vec3 ringCol = samplePalette6(p.z * 0.07 + angle / 6.2831 + centroid * 0.35);
+        vec3 veinCol = samplePalette6(p.z * 0.07 + 0.42);
+
+        float energy = 0.045 + mid * 0.045 + vocal * 0.045;
+        col += mix(ringCol, veinCol, grid) * shell * (0.45 + grid * (0.75 + brill * 0.65)) * energy * exp(-t * 0.14);
+        t += 0.28;
+      }
+
+      float centerGlow = exp(-length(uv) * (3.2 - sub * 0.8));
+      col += samplePalette6(centroid + uMotion.y * 0.08) * centerGlow * (0.28 + bass * 0.32);
+      return col;
+    }
+
+    // -----------------------------------------------------------------------
+    // MODO 4: ASTRAL LOTUS MANDALA
+    // -----------------------------------------------------------------------
+    vec3 sceneAstralLotus(vec2 uv) {
+      float t = uMotion.y * 0.50;
+      float sub = uBands1.x;
+      float bass = uBands1.y;
+      float mid = uBands1.z;
+      float vocal = uBands1.w;
+      float brill = uBands2.x;
+      float centroid = uBands2.y;
+
+      vec2 warp = vec2(
+        sin(uv.y * 3.5 + t * 0.9),
+        cos(uv.x * 3.5 - t * 0.8)
+      ) * (0.035 + mid * 0.045);
+      vec2 p = uv + warp;
+
+      float r = length(p);
+      float a = atan(p.y, p.x);
+
+      float sectors = 8.0;
+      float sectorAngle = 6.2831853 / sectors;
+      float ka = mod(a + t * 0.18, sectorAngle) - sectorAngle * 0.5;
+      ka = abs(ka);
+      vec2 kp = vec2(cos(ka), sin(ka)) * r;
+
+      vec3 col = vec3(0.0);
+
+      for (int i = 0; i < 6; i++) {
+        float fi = float(i);
+        float phase = fract(fi / 6.0 - uMotion.x * 0.09);
+        float zScale = mix(0.22, 1.55, phase);
+        float fade = sin(phase * 3.14159);
+
+        vec2 q = kp / zScale;
+        float qr = length(q);
+        float qa = atan(q.y, q.x);
+
+        float flower = 0.55 + 0.18 * cos(qa * (6.0 + fi * 2.0) + sin(qr * 6.0 - t * 1.4) * (0.7 + vocal * 0.6))
+                            + 0.07 * sin(qa * 12.0 - t * 2.0) * (0.4 + brill);
+
+        float dist = abs(qr - flower * (1.0 + sub * 0.16));
+        float filament = exp(-dist * (22.0 - bass * 5.0)) * 0.62 + exp(-dist * 5.5) * 0.22;
+
+        vec3 layerCol = samplePalette6(phase * 1.2 + fi * 0.16 + centroid * 0.45);
+        col += layerCol * filament * fade * (0.48 + (mod(fi, 2.0) == 0.0 ? vocal : mid) * 0.52);
+      }
+
+      col += samplePalette6(centroid + t * 0.06) * exp(-r * (4.6 - bass * 1.2)) * (0.45 + sub * 0.35);
+      return col * smoothstep(2.0, 0.15, r);
+    }
+
+    // -----------------------------------------------------------------------
+    // MODO 5: IRIDESCENT PLASMA SILK (Tela de seda 3D con pliegues iluminados y caústicas)
+    // -----------------------------------------------------------------------
+    float silkHeight(vec2 p, float t, float bass, float vocal) {
+      vec2 q = vec2(
+        silkFbm(vec3(p * 1.25, t * 0.42)),
+        silkFbm(vec3(p * 1.25 + vec2(4.2, 1.7), t * 0.42))
+      );
+      vec2 r = vec2(
+        silkFbm(vec3(p * 1.85 + q * (1.75 + vocal * 0.95) + vec2(1.7, 9.2), t * 0.58)),
+        silkFbm(vec3(p * 1.85 + q * (1.75 + bass * 0.95) + vec2(8.3, 2.8), t * 0.58))
+      );
+      float f = silkFbm(vec3(p + r * 2.1, t * 0.36));
+      // Ondulación de pliegues de seda (cloth folds)
+      float folds = sin((f * 5.2 + r.x * 2.4 - q.y * 1.6) * 3.14159);
+      return f * 0.65 + folds * 0.35;
+    }
+
+    vec3 scenePlasmaSilk(vec2 uv) {
+      float t = uMotion.y * 0.62;
+      float sub = uBands1.x;
+      float bass = uBands1.y;
+      float mid = uBands1.z;
+      float vocal = uBands1.w;
+      float brill = uBands2.x;
+      float centroid = uBands2.y;
+
+      vec2 p = uv * (1.42 + sub * 0.18);
+      p *= rot2(sin(uTime * 0.11) * 0.18);
+
+      // Cálculo de relieve 3D por diferencias finitas para simular tela translúcida real
+      float eps = 0.012;
+      float h  = silkHeight(p, t, bass, vocal);
+      float hx = silkHeight(p + vec2(eps, 0.0), t, bass, vocal);
+      float hy = silkHeight(p + vec2(0.0, eps), t, bass, vocal);
+
+      vec3 normal = normalize(vec3((h - hx) * 7.5, (h - hy) * 7.5, 1.0));
+      vec3 viewDir = normalize(vec3(-uv * 0.35, 1.0));
+
+      // Dos luces direccionales en movimiento suave que bañan los pliegues de la tela
+      vec3 light1 = normalize(vec3(cos(uTime * 0.25) * 0.8, sin(uTime * 0.21) * 0.8, 1.15));
+      vec3 light2 = normalize(vec3(-0.75, -0.55, 0.95));
+
+      float diff1 = max(dot(normal, light1), 0.0);
+      float diff2 = max(dot(normal, light2), 0.0);
+      float spec1 = pow(max(dot(reflect(-light1, normal), viewDir), 0.0), 18.0);
+      float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 2.4);
+
+      // Crestas luminosas en las aristas de los pliegues de seda (subsurface scattering simulado)
+      float ridge = pow(1.0 - abs(sin(h * 4.5)), 5.0);
+      float fineThreads = pow(0.5 + 0.5 * sin((p.x * 18.0 + h * 12.0) * 3.14159), 4.0) * 0.12;
+
+      vec3 colBase  = samplePalette6(h * 1.45 + centroid * 0.35);
+      vec3 colFold  = samplePalette6(h * 1.45 + 0.28 + normal.x * 0.22);
+      vec3 colCrest = samplePalette6(h * 1.45 + 0.58);
+
+      vec3 col = colBase * (0.24 + diff1 * 0.52) +
+                 colFold * (diff2 * 0.42 + fresnel * (0.55 + mid * 0.45)) +
+                 colCrest * ridge * (0.48 + vocal * 0.52) +
+                 mix(colCrest, vec3(1.0), 0.45) * (spec1 + fineThreads) * (0.28 + brill * 0.55);
+
+      return col * smoothstep(2.15, 0.18, length(uv));
+    }
+
+    void main() {
+      vec2 uv = (gl_FragCoord.xy - 0.5 * uRes.xy) / min(uRes.x, uRes.y);
+      vec3 color = vec3(0.0);
+
+      if (uMode == 0) color = sceneGalacticNebula(uv);
+      else if (uMode == 1) color = sceneQuantumFerrofluid(uv);
+      else if (uMode == 2) color = sceneSingularity(uv);
+      else if (uMode == 3) color = sceneAstralLotus(uv);
+      else color = scenePlasmaSilk(uv);
+
+      color *= uExposure;
+      color = (color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14);
+      color = pow(clamp(color, 0.0, 1.0), vec3(0.92));
+
+      gl_FragColor = vec4(color, 1.0);
+    }
+  `;
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(sh));
+      return null;
+    }
+    return sh;
+  }
+
+  const program = gl.createProgram();
+  gl.attachShader(program, compileShader(gl.VERTEX_SHADER, VERT_SRC));
+  gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, FRAG_SRC));
+  gl.linkProgram(program);
+  gl.useProgram(program);
+
+  const quadBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const aPosLoc = gl.getAttribLocation(program, 'aPos');
+  gl.enableVertexAttribArray(aPosLoc);
+  gl.vertexAttribPointer(aPosLoc, 2, gl.FLOAT, false, 0, 0);
+
+  const uLoc = {
+    res: gl.getUniformLocation(program, 'uRes'),
+    time: gl.getUniformLocation(program, 'uTime'),
+    mode: gl.getUniformLocation(program, 'uMode'),
+    exposure: gl.getUniformLocation(program, 'uExposure'),
+    c: [
+      gl.getUniformLocation(program, 'uC0'),
+      gl.getUniformLocation(program, 'uC1'),
+      gl.getUniformLocation(program, 'uC2'),
+      gl.getUniformLocation(program, 'uC3'),
+      gl.getUniformLocation(program, 'uC4'),
+      gl.getUniformLocation(program, 'uC5')
+    ],
+    bands1: gl.getUniformLocation(program, 'uBands1'),
+    bands2: gl.getUniformLocation(program, 'uBands2'),
+    motion: gl.getUniformLocation(program, 'uMotion')
+  };
+
+  // --- Audio Engine con Normalizador Dinámico Real (Compresor + AGC Dual-Envelope) ---
+  let audioCtx = null, analyser = null, preampGain = null, compressor = null, mediaElementSource = null;
+
+  function ensureAudioContext() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      preampGain = audioCtx.createGain();
+      preampGain.gain.value = 1.65;
+
+      // Compresor suave para nivelar diferencias entre temas fuertes y suaves sin saturar
+      compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -36;
+      compressor.knee.value = 24;
+      compressor.ratio.value = 4.5;
+      compressor.attack.value = 0.012;
+      compressor.release.value = 0.25;
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.80;
+      analyser.minDecibels = -92;
+      analyser.maxDecibels = -14;
+
+      preampGain.connect(compressor);
+      compressor.connect(analyser);
+      state.freqData = new Uint8Array(analyser.frequencyBinCount);
+      state.waveData = new Uint8Array(analyser.frequencyBinCount);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function connectStreamToAnalyser(stream) {
+    ensureAudioContext();
+    const audioTracks = stream.getAudioTracks();
+    if (!audioTracks || audioTracks.length === 0) return false;
+    const src = audioCtx.createMediaStreamSource(new MediaStream(audioTracks));
+    src.connect(preampGain);
+    state.audioActive = true;
+    state.agcPeak = 0.35;
+    state.agcFloor = 0.04;
+    document.getElementById('audioDot').classList.add('live');
+    return true;
+  }
+
+  // --- Extracción de Paleta de 6 Colores ---
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+        case g: h = (b - r) / d + 2; break;
+        case b: h = (r - g) / d + 4; break;
+      }
+      h *= 60;
+    }
+    return { h, s, l };
+  }
+
+  function hslToRgb01(h, s, l) {
+    h = ((h % 360) + 360) % 360;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    return [r + m, g + m, b + m];
+  }
+
+  function extract6Palette(imgData) {
+    const data = imgData.data;
+    const buckets = Array.from({ length: 36 }, () => ({ weight: 0, hSin: 0, hCos: 0, s: 0, l: 0 }));
+
+    for (let i = 0; i < data.length; i += 8) {
+      const { h, s, l } = rgbToHsl(data[i], data[i + 1], data[i + 2]);
+      if (l < 0.10 || l > 0.90 || s < 0.14) continue;
+      const idx = Math.floor(h / 10) % 36;
+      const w = s * (1 - Math.abs(l - 0.5) * 1.6) + 0.15;
+      const rad = (h * Math.PI) / 180;
+      buckets[idx].weight += w;
+      buckets[idx].hSin += Math.sin(rad) * w;
+      buckets[idx].hCos += Math.cos(rad) * w;
+      buckets[idx].s += s * w;
+      buckets[idx].l += l * w;
+    }
+
+    const sorted = buckets
+      .filter(b => b.weight > 0)
+      .map(b => {
+        let avgH = (Math.atan2(b.hSin / b.weight, b.hCos / b.weight) * 180) / Math.PI;
+        if (avgH < 0) avgH += 360;
+        return {
+          weight: b.weight,
+          h: avgH,
+          s: Math.min(0.92, Math.max(0.52, b.s / b.weight)),
+          l: Math.min(0.62, Math.max(0.42, b.l / b.weight))
+        };
+      })
+      .sort((a, b) => b.weight - a.weight);
+
+    if (sorted.length === 0) return;
+
+    const picked = [sorted[0]];
+    for (let i = 1; i < sorted.length && picked.length < 6; i++) {
+      const cand = sorted[i];
+      if (picked.every(p => Math.min(Math.abs(p.h - cand.h), 360 - Math.abs(p.h - cand.h)) > 22)) {
+        picked.push(cand);
+      }
+    }
+    while (picked.length < 6) {
+      const base = picked[picked.length % sorted.length];
+      picked.push({
+        h: (base.h + picked.length * 48) % 360,
+        s: base.s,
+        l: Math.min(0.64, Math.max(0.40, base.l + (picked.length % 2 === 0 ? 0.08 : -0.07)))
+      });
+    }
+
+    state.targetColors = picked.map(c => hslToRgb01(c.h, c.s, c.l));
+  }
+
+  function applyImageSource(imgEl) {
+    samplerCtx.clearRect(0, 0, 96, 96);
+    samplerCtx.drawImage(imgEl, 0, 0, 96, 96);
+    extract6Palette(samplerCtx.getImageData(0, 0, 96, 96));
+    liveCoverCtx.clearRect(0, 0, 132, 132);
+    liveCoverCtx.drawImage(imgEl, 0, 0, 132, 132);
+  }
+
+  // Muestreo en vivo de la carátula recortada
+  setInterval(() => {
+    if (!state.videoLinked || screenVideo.readyState < 2) return;
+    const vw = screenVideo.videoWidth, vh = screenVideo.videoHeight;
+    if (!vw || !vh) return;
+
+    const size = Math.max(32, Math.min(vw, vh) * state.crop.size);
+    const sx = Math.min(vw - size, Math.max(0, vw * state.crop.x));
+    const sy = Math.min(vh - size, Math.max(0, vh * state.crop.y));
+
+    liveCoverCtx.clearRect(0, 0, 132, 132);
+    liveCoverCtx.drawImage(screenVideo, sx, sy, size, size, 0, 0, 132, 132);
+
+    if (state.paletteMode === 'auto') {
+      samplerCtx.clearRect(0, 0, 96, 96);
+      samplerCtx.drawImage(screenVideo, sx, sy, size, size, 0, 0, 96, 96);
+      extract6Palette(samplerCtx.getImageData(0, 0, 96, 96));
+    }
+
+    if (document.getElementById('cropModal').classList.contains('open')) {
+      drawCropPreview();
+    }
+  }, 850);
+
+  // --- Calibrador Interactivo de Carátula ---
+  function drawCropPreview() {
+    const pw = cropPreviewCanvas.width;
+    const ph = cropPreviewCanvas.height;
+    cropPreviewCtx.fillStyle = '#07080d';
+    cropPreviewCtx.fillRect(0, 0, pw, ph);
+
+    if (state.videoLinked && screenVideo.readyState >= 2) {
+      cropPreviewCtx.drawImage(screenVideo, 0, 0, pw, ph);
+    } else {
+      cropPreviewCtx.fillStyle = '#8b94b0';
+      cropPreviewCtx.font = '13px -apple-system, sans-serif';
+      cropPreviewCtx.textAlign = 'center';
+      cropPreviewCtx.fillText('Primero vincula tu pantalla o ventana en "Conectar Música"', pw * 0.5, ph * 0.5);
+      return;
+    }
+
+    const vw = screenVideo.videoWidth || 16;
+    const vh = screenVideo.videoHeight || 10;
+    const normSize = Math.min(vw, vh) * state.crop.size;
+    const bw = (normSize / vw) * pw;
+    const bh = (normSize / vh) * ph;
+    const bx = state.crop.x * pw;
+    const by = state.crop.y * ph;
+
+    cropPreviewCtx.strokeStyle = '#00d4b6';
+    cropPreviewCtx.lineWidth = 2.5;
+    cropPreviewCtx.strokeRect(bx, by, bw, bh);
+    cropPreviewCtx.fillStyle = 'rgba(0, 212, 182, 0.18)';
+    cropPreviewCtx.fillRect(bx, by, bw, bh);
+  }
+
+  const cropXSlider = document.getElementById('cropXSlider');
+  const cropYSlider = document.getElementById('cropYSlider');
+  const cropSizeSlider = document.getElementById('cropSizeSlider');
+
+  function syncCropSliders() {
+    cropXSlider.value = state.crop.x;
+    cropYSlider.value = state.crop.y;
+    cropSizeSlider.value = state.crop.size;
+    drawCropPreview();
+  }
+
+  cropXSlider.addEventListener('input', e => { state.crop.x = parseFloat(e.target.value); drawCropPreview(); });
+  cropYSlider.addEventListener('input', e => { state.crop.y = parseFloat(e.target.value); drawCropPreview(); });
+  cropSizeSlider.addEventListener('input', e => { state.crop.size = parseFloat(e.target.value); drawCropPreview(); });
+
+  document.getElementById('resetCropBtn').addEventListener('click', () => {
+    state.crop = { ...MAC_FULLSCREEN_CROP };
+    syncCropSliders();
+  });
+
+  document.getElementById('cropPreviewWrap').addEventListener('click', e => {
+    const rect = cropPreviewCanvas.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    state.crop.x = Math.max(0, Math.min(0.95, nx - state.crop.size * 0.3));
+    state.crop.y = Math.max(0, Math.min(0.95, ny - state.crop.size * 0.5));
+    syncCropSliders();
+  });
+
+  // --- Mini Forma de Onda Estilo Apple Glass ---
+  function drawMiniWaveform() {
+    const mw = miniWaveCanvas.width;
+    const mh = miniWaveCanvas.height;
+    miniWaveCtx.clearRect(0, 0, mw, mh);
+
+    const bars = 46;
+    const step = Math.floor(220 / bars);
+    const gap = 2.2;
+    const barW = (mw - (bars - 1) * gap) / bars;
+
+    const [r1, g1, b1] = state.colors[0];
+    const [r2, g2, b2] = state.colors[2];
+    const grad = miniWaveCtx.createLinearGradient(0, 0, mw, 0);
+    grad.addColorStop(0, `rgba(${Math.round(r1*255)}, ${Math.round(g1*255)}, ${Math.round(b1*255)}, 0.85)`);
+    grad.addColorStop(1, `rgba(${Math.round(r2*255)}, ${Math.round(g2*255)}, ${Math.round(b2*255)}, 0.85)`);
+    miniWaveCtx.fillStyle = grad;
+
+    for (let i = 0; i < bars; i++) {
+      const idx = 2 + i * step;
+      const raw = state.audioActive ? (state.freqData[idx] / 255) * 0.78 : (0.15 + Math.sin(state.time * 2.5 + i * 0.35) * 0.12);
+      const norm = Math.max(0.08, Math.min(0.95, raw));
+      const h = Math.max(3, norm * (mh - 2));
+      const x = i * (barW + gap);
+      const y = (mh - h) * 0.5;
+      miniWaveCtx.beginPath();
+      miniWaveCtx.roundRect(x, y, barW, h, 2);
+      miniWaveCtx.fill();
+    }
+  }
+
+  // --- UI Helpers ---
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+  }
+
+  function updateSwatchesUI() {
+    for (let i = 0; i < 6; i++) {
+      const [r, g, b] = state.colors[i];
+      const css = `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;
+      document.getElementById(`sw${i + 1}`).style.background = css;
+      document.documentElement.style.setProperty(`--c${i + 1}`, css);
+    }
+  }
+
+  // --- Metadatos Locales ---
+  async function parseAudioMetadata(file) {
+    const cleanName = file.name.replace(/\.[^/.]+$/, '');
+    let title = cleanName, artist = 'Archivo Local', coverUrl = null;
+    try {
+      const slice = await file.slice(0, 512 * 1024).arrayBuffer();
+      const bytes = new Uint8Array(slice);
+      const headerText = new TextDecoder('latin1').decode(bytes.subarray(0, 4096));
+
+      if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
+        let pos = 10;
+        const limit = Math.min(bytes.length - 10, 450000);
+        while (pos < limit) {
+          const frameId = String.fromCharCode(bytes[pos], bytes[pos+1], bytes[pos+2], bytes[pos+3]);
+          if (!/^[A-Z0-9]{4}$/.test(frameId)) break;
+          const size = (bytes[pos+4] << 24) | (bytes[pos+5] << 16) | (bytes[pos+6] << 8) | bytes[pos+7];
+          if (size <= 0 || pos + 10 + size > bytes.length) break;
+          const frameData = bytes.subarray(pos + 10, pos + 10 + size);
+
+          if (frameId === 'TIT2' || frameId === 'TPE1') {
+            const enc = frameData[0];
+            const str = new TextDecoder(enc === 1 || enc === 2 ? 'utf-16' : 'utf-8')
+              .decode(frameData.subarray(1)).replace(/\0/g, '').trim();
+            if (frameId === 'TIT2' && str) title = str;
+            if (frameId === 'TPE1' && str) artist = str;
+          } else if (frameId === 'APIC' && !coverUrl) {
+            for (let k = 1; k < frameData.length - 4; k++) {
+              if ((frameData[k] === 0xFF && frameData[k+1] === 0xD8) ||
+                  (frameData[k] === 0x89 && frameData[k+1] === 0x50 && frameData[k+2] === 0x4E)) {
+                const mime = frameData[k] === 0x89 ? 'image/png' : 'image/jpeg';
+                coverUrl = URL.createObjectURL(new Blob([frameData.subarray(k)], { type: mime }));
+                break;
+              }
+            }
+          }
+          pos += 10 + size;
+        }
+      } else if (headerText.startsWith('fLaC')) {
+        const utf8Text = new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, 65536));
+        const tMatch = utf8Text.match(/TITLE=([^\x00-\x1f]+)/i);
+        const aMatch = utf8Text.match(/ARTIST=([^\x00-\x1f]+)/i);
+        if (tMatch) title = tMatch[1].trim();
+        if (aMatch) artist = aMatch[1].trim();
+      }
+    } catch (_) {}
+
+    document.getElementById('trackSourceBadge').textContent = 'Reproducción Local';
+    document.getElementById('trackTitle').textContent = title;
+    document.getElementById('trackArtist').textContent = artist;
+
+    if (coverUrl) {
+      const img = new Image();
+      img.onload = () => { applyImageSource(img); URL.revokeObjectURL(coverUrl); };
+      img.src = coverUrl;
+    }
+  }
+
+  // --- Conexiones ---
+  async function startScreenCapture(requireAudio) {
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 15 },
+        audio: requireAudio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false
+      });
+      screenVideo.srcObject = stream;
+      await screenVideo.play();
+      state.videoLinked = true;
+
+      const surface = stream.getVideoTracks()[0]?.getSettings?.().displaySurface;
+      state.crop = surface === 'window' ? { ...WINDOW_CROP } : { ...MAC_FULLSCREEN_CROP };
+
+      if (requireAudio) {
+        const hasAudio = connectStreamToAnalyser(stream);
+        if (hasAudio) {
+          document.getElementById('audioSourceLabel').textContent = 'Sistema · En Vivo';
+          document.getElementById('trackSourceBadge').textContent = 'En Vivo · Sistema';
+          document.getElementById('trackTitle').textContent = 'Spotify / Tidal (Clic para nombrar)';
+          document.getElementById('trackArtist').textContent = 'Carátula y 6 colores sincronizados';
+          showToast('Audio y carátula sincronizados');
+        } else {
+          showToast('Sin pista de audio: marca "Compartir audio del sistema" o usa BlackHole.');
+        }
+      } else {
+        document.getElementById('trackSourceBadge').textContent = 'Carátula Vinculada';
+        showToast('Ventana vinculada para carátula y 6 colores');
+      }
+
+      stream.getVideoTracks()[0].addEventListener('ended', () => { state.videoLinked = false; });
+      closeAllModals();
+    } catch (_) {
+      showToast('Captura cancelada');
+    }
+  }
+
+  async function populateAudioDevices() {
+    const sel = document.getElementById('audioDeviceSelect');
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const inputs = devices.filter(d => d.kind === 'audioinput');
+      sel.innerHTML = '';
+      if (!inputs.length) {
+        sel.innerHTML = '<option value="">Sin dispositivos detectados</option>';
+        return;
+      }
+      inputs.forEach((d, idx) => {
+        const opt = document.createElement('option');
+        opt.value = d.deviceId;
+        opt.textContent = d.label || `Entrada ${idx + 1}`;
+        if (/blackhole|loopback|stereo mix|mezcla/i.test(opt.textContent)) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    } catch (_) {
+      sel.innerHTML = '<option value="">Autoriza el acceso de audio primero</option>';
+    }
+  }
+
+  async function connectSelectedDevice() {
+    try {
+      const deviceId = document.getElementById('audioDeviceSelect').value;
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          deviceId: deviceId ? { exact: deviceId } : undefined,
+          echoCancellation: false, noiseSuppression: false, autoGainControl: false
+        }
+      });
+      await populateAudioDevices();
+      connectStreamToAnalyser(stream);
+      const label = document.getElementById('audioDeviceSelect').selectedOptions[0]?.textContent || 'Entrada Directa';
+      document.getElementById('audioSourceLabel').textContent = label.slice(0, 22);
+      document.getElementById('trackSourceBadge').textContent = 'Lossless · Entrada Directa';
+      document.getElementById('trackTitle').textContent = label;
+      document.getElementById('trackArtist').textContent = 'Señal en tiempo real';
+      showToast(`Conectado a ${label}`);
+      closeAllModals();
+    } catch (_) {
+      showToast('No se pudo conectar el dispositivo');
+    }
+  }
+
+  function handleFile(file) {
+    if (!file) return;
+    if (file.type.startsWith('image/')) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { applyImageSource(img); URL.revokeObjectURL(url); showToast('Paleta de 6 colores extraída'); };
+      img.src = url;
+      return;
+    }
+    ensureAudioContext();
+    if (!mediaElementSource) {
+      mediaElementSource = audioCtx.createMediaElementSource(localAudio);
+      mediaElementSource.connect(analyser);
+      analyser.connect(audioCtx.destination);
+    }
+    localAudio.src = URL.createObjectURL(file);
+    localAudio.play();
+    state.audioActive = true;
+    state.agcPeak = 0.18;
+    document.getElementById('audioDot').classList.add('live');
+    document.getElementById('audioSourceLabel').textContent = 'Archivo Local';
+    parseAudioMetadata(file);
+    closeAllModals();
+  }
+
+  // --- Dimensionamiento con Resolución Adaptativa 60 FPS ---
+  function applyResolution() {
+    const baseDpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const scale = baseDpr * state.renderScale;
+    glCanvas.width = Math.max(640, Math.floor(window.innerWidth * scale));
+    glCanvas.height = Math.max(360, Math.floor(window.innerHeight * scale));
+    gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+  }
+  window.addEventListener('resize', applyResolution);
+  applyResolution();
+
+  // --- Análisis Musical Holístico ---
+  function smoothstepJS(e0, e1, x) { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
+  const barEls = [0, 1, 2, 3, 4].map(i => document.getElementById(`b${i}`));
+  const bpmTagEl = document.getElementById('bpmTag');
+  const moodTagEl = document.getElementById('moodTag');
+
+  function updateHolisticAudio(now) {
+    let tSub = 0, tBass = 0, tLowMid = 0, tVocal = 0, tBrill = 0;
+
+    if (state.audioActive && analyser) {
+      analyser.getByteFrequencyData(state.freqData);
+      analyser.getByteTimeDomainData(state.waveData);
+
+      let s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0;
+      let weightedFreq = 0, totalMag = 0, activeBins = 0;
+
+      for (let i = 1; i <= 4; i++) s0 += state.freqData[i];
+      for (let i = 5; i <= 11; i++) s1 += state.freqData[i];
+      for (let i = 12; i <= 38; i++) s2 += state.freqData[i];
+      for (let i = 39; i <= 150; i++) s3 += state.freqData[i];
+      for (let i = 151; i <= 460; i++) s4 += state.freqData[i];
+
+      for (let i = 1; i <= 380; i++) {
+        const mag = state.freqData[i] / 255;
+        weightedFreq += i * mag;
+        totalMag += mag;
+        if (mag > 0.14) activeBins++;
+      }
+
+      const r0 = s0 / (4 * 255);
+      const r1 = s1 / (7 * 255);
+      const r2 = s2 / (27 * 255);
+      const r3 = s3 / (112 * 255);
+      const r4 = s4 / (310 * 255);
+
+      // Envolvente dual: rastrea el techo reciente (lento) y el piso de ruido para normalizar sin aplastar la dinámica
+      const rawLevel = r0 * 0.32 + r1 * 0.33 + r2 * 0.20 + r3 * 0.10 + r4 * 0.05;
+      if (rawLevel > state.agcPeak) {
+        state.agcPeak += (rawLevel - state.agcPeak) * 0.18; // Ataque gradual para respetar picos reales
+      } else {
+        state.agcPeak = Math.max(0.08, state.agcPeak * 0.9985); // Memoria de ~12s para mantener contraste entre verso y drop
+      }
+
+      // Silencio real si la señal cae debajo del umbral mínimo
+      const silenceGate = smoothstepJS(0.012, 0.045, rawLevel);
+      const targetRms = 0.46 * (state.reactivity / 1.35);
+      const normGain = (targetRms / Math.max(0.08, state.agcPeak)) * silenceGate;
+
+      tSub    = Math.min(1.15, r0 * normGain * 1.05);
+      tBass   = Math.min(1.15, r1 * normGain * 1.12);
+      tLowMid = Math.min(1.15, r2 * normGain * 1.35);
+      tVocal  = Math.min(1.15, r3 * normGain * 1.65);
+      tBrill  = Math.min(1.15, r4 * normGain * 2.05);
+
+      const normCentroid = totalMag > 0.01 ? Math.min(1, (weightedFreq / totalMag) / 135) : 0.35;
+      const normSpread = Math.min(1, activeBins / 210);
+      state.centroid += (normCentroid - state.centroid) * 0.07;
+      state.spread   += (normSpread   - state.spread)   * 0.07;
+    } else {
+      const t = state.time;
+      tSub    = 0.18 + Math.sin(t * 0.7) * 0.07;
+      tBass   = 0.20 + Math.sin(t * 1.05 + 0.4) * 0.08;
+      tLowMid = 0.22 + Math.cos(t * 0.65) * 0.07;
+      tVocal  = 0.19 + Math.sin(t * 0.85 + 1.1) * 0.07;
+      tBrill  = 0.15 + Math.cos(t * 1.2) * 0.06;
+    }
+
+    state.subBass    += (tSub    - state.subBass)    * 0.15;
+    state.bass       += (tBass   - state.bass)       * 0.22;
+    state.lowMid     += (tLowMid - state.lowMid)     * 0.18;
+    state.vocalMid   += (tVocal  - state.vocalMid)   * 0.21;
+    state.brilliance += (tBrill  - state.brilliance) * 0.26;
+
+    const e = state.subBass * 0.28 + state.bass * 0.30 + state.lowMid * 0.20 + state.vocalMid * 0.14 + state.brilliance * 0.08;
+    state.rmsEnergy += (e - state.rmsEnergy) * 0.14;
+
+    if (Math.floor(state.time * 4) % 4 === 0) {
+      if (state.rmsEnergy < 0.26) moodTagEl.textContent = 'AMBIENT';
+      else if (state.bass > 0.68 && state.rmsEnergy > 0.56) moodTagEl.textContent = 'PEAK';
+      else if (state.vocalMid > state.bass * 1.08) moodTagEl.textContent = 'MELODIC';
+      else moodTagEl.textContent = 'GROOVE';
+    }
+
+    const onset = Math.max(0, (tBass * 0.7 + tSub * 0.3) - state.prevEnergy);
+    state.prevEnergy = tBass * 0.7 + tSub * 0.3;
+
+    if (onset > 0.085 && (now - state.lastBeatTime) > 290) {
+      const interval = now - state.lastBeatTime;
+      state.lastBeatTime = now;
+      if (interval < 1500) {
+        state.beatIntervals.push(interval);
+        if (state.beatIntervals.length > 8) state.beatIntervals.shift();
+        const avgMs = state.beatIntervals.reduce((a, b) => a + b, 0) / state.beatIntervals.length;
+        const estBpm = Math.round(60000 / avgMs);
+        if (estBpm >= 60 && estBpm <= 185) {
+          state.bpm = estBpm;
+          bpmTagEl.textContent = `${estBpm} BPM`;
+        }
+      }
+      state.springVel += Math.min(1.4, onset * 4.8);
+    }
+
+    const springForce = -16.0 * state.springPulse - 5.4 * state.springVel;
+    state.springVel += springForce * state.dt;
+    state.springPulse += state.springVel * state.dt;
+
+    const speedFactor = (0.35 + state.rmsEnergy * 1.35 + Math.max(0, state.springPulse) * 0.45) * state.flowMult;
+    state.travelPhase += state.dt * speedFactor;
+    state.morphPhase  += state.dt * (0.30 + (state.lowMid + state.vocalMid) * 0.65) * state.flowMult;
+
+    const vals = [state.subBass, state.bass, state.lowMid, state.vocalMid, state.brilliance];
+    for (let i = 0; i < 5; i++) {
+      barEls[i].style.height = `${Math.max(3, Math.min(15, vals[i] * 13))}px`;
+    }
+
+    for (let i = 0; i < 6; i++) {
+      for (let ch = 0; ch < 3; ch++) {
+        state.colors[i][ch] += (state.targetColors[i][ch] - state.colors[i][ch]) * 0.04;
+      }
+    }
+    if (Math.floor(state.time * 10) % 6 === 0) updateSwatchesUI();
+    drawMiniWaveform();
+  }
+
+  // --- Loop de Renderizado WebGL ---
+  let lastFrame = performance.now();
+  let slowFrames = 0;
+
+  function render(now) {
+    requestAnimationFrame(render);
+    const rawDt = (now - lastFrame) / 1000;
+    state.dt = Math.min(0.05, rawDt);
+    lastFrame = now;
+    state.time += state.dt;
+
+    if (rawDt > 0.024 && rawDt < 0.25) {
+      slowFrames++;
+      if (slowFrames > 18 && state.renderScale > 0.72) {
+        state.renderScale = Math.max(0.72, state.renderScale - 0.12);
+        applyResolution();
+        slowFrames = 0;
+      }
+    } else {
+      slowFrames = Math.max(0, slowFrames - 1);
+    }
+
+    if (state.autoVj && now - state.lastVjSwitch > 35000) {
+      setMode((state.mode + 1) % MODES.length);
+      state.lastVjSwitch = now;
+    }
+
+    updateHolisticAudio(now);
+
+    gl.uniform2f(uLoc.res, glCanvas.width, glCanvas.height);
+    gl.uniform1f(uLoc.time, state.time);
+    gl.uniform1i(uLoc.mode, state.mode);
+    gl.uniform1f(uLoc.exposure, state.exposure);
+
+    for (let i = 0; i < 6; i++) {
+      gl.uniform3fv(uLoc.c[i], state.colors[i]);
+    }
+
+    gl.uniform4f(uLoc.bands1, state.subBass, state.bass, state.lowMid, state.vocalMid);
+    gl.uniform4f(uLoc.bands2, state.brilliance, state.centroid, state.spread, state.harmonicRatio);
+    gl.uniform4f(uLoc.motion, state.travelPhase, state.morphPhase, state.springPulse, state.rmsEnergy);
+
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  // --- Gestión de Modales y Eventos UI ---
+  const modals = ['sourceModal', 'cropModal', 'guideModal'];
+  function openModal(id) {
+    closeAllModals();
+    document.getElementById(id).classList.add('open');
+    if (id === 'sourceModal') populateAudioDevices();
+    if (id === 'cropModal') syncCropSliders();
+  }
+  function closeAllModals() {
+    modals.forEach(id => document.getElementById(id).classList.remove('open'));
+  }
+
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', closeAllModals);
+  });
+  modals.forEach(id => {
+    document.getElementById(id).addEventListener('click', e => {
+      if (e.target.id === id) closeAllModals();
+    });
+  });
+
+  document.getElementById('openSourceBtn').addEventListener('click', () => openModal('sourceModal'));
+  document.getElementById('openCropModalBtn').addEventListener('click', () => openModal('cropModal'));
+  document.getElementById('openGuideBtn').addEventListener('click', () => openModal('guideModal'));
+
+  document.querySelectorAll('.guide-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.guide-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.guide-pane').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+    });
+  });
+
+  function setMode(idx) {
+    state.mode = idx;
+    document.getElementById('modeSubtitle').textContent = `${idx + 1} · ${MODES[idx]}`;
+    document.querySelectorAll('.mode-btn').forEach((btn, i) => btn.classList.toggle('active', i === idx));
+  }
+
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setMode(Number(btn.dataset.mode));
+      state.lastVjSwitch = performance.now();
+    });
+  });
+
+  const autoVjBtn = document.getElementById('autoVjBtn');
+  autoVjBtn.addEventListener('click', () => {
+    state.autoVj = !state.autoVj;
+    state.lastVjSwitch = performance.now();
+    autoVjBtn.classList.toggle('active', state.autoVj);
+    showToast(state.autoVj ? 'Auto VJ activado (35s por mundo)' : 'Auto VJ desactivado');
+  });
+
+  document.getElementById('paletteSelect').addEventListener('change', e => {
+    state.paletteMode = e.target.value;
+    if (state.paletteMode !== 'auto' && PALETTES_6[state.paletteMode]) {
+      state.targetColors = PALETTES_6[state.paletteMode].map(c => [...c]);
+    }
+  });
+
+  document.getElementById('reactSlider').addEventListener('input', e => { state.reactivity = parseFloat(e.target.value); if (preampGain) preampGain.gain.value = 1.1 + state.reactivity * 0.45; });
+  document.getElementById('flowSlider').addEventListener('input', e => state.flowMult = parseFloat(e.target.value));
+  document.getElementById('glowSlider').addEventListener('input', e => state.exposure = parseFloat(e.target.value));
+
+  document.getElementById('captureScreenAudioBtn').addEventListener('click', () => startScreenCapture(true));
+  document.getElementById('linkWindowOnlyBtn').addEventListener('click', () => startScreenCapture(false));
+  document.getElementById('connectDeviceBtn').addEventListener('click', connectSelectedDevice);
+  document.getElementById('openLocalFileBtn').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => {
+    e.preventDefault();
+    if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0]);
+  });
+  window.addEventListener('paste', e => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith('image/')) { handleFile(item.getAsFile()); break; }
+    }
+  });
+
+  function editTrackInfo() {
+    const curTitle = document.getElementById('trackTitle').textContent;
+    const curArtist = document.getElementById('trackArtist').textContent;
+    const newTitle = prompt('Canción que suena:', curTitle.includes('Clic para nombrar') ? '' : curTitle);
+    if (newTitle !== null && newTitle.trim()) {
+      document.getElementById('trackTitle').textContent = newTitle.trim();
+      const newArtist = prompt('Artista / Álbum:', curArtist.includes('Pulsa') ? '' : curArtist);
+      if (newArtist !== null && newArtist.trim()) {
+        document.getElementById('trackArtist').textContent = newArtist.trim();
+      }
+      document.getElementById('trackSourceBadge').textContent = 'En Reproducción';
+    }
+  }
+  document.getElementById('editTrackBtn').addEventListener('click', editTrackInfo);
+  document.getElementById('trackTitle').addEventListener('click', editTrackInfo);
+  document.getElementById('trackArtist').addEventListener('click', editTrackInfo);
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  }
+  document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
+
+  let hudTimer = null, forceHideHud = false;
+  function revealHud() {
+    if (forceHideHud) return;
+    document.body.classList.remove('hud-hidden');
+    clearTimeout(hudTimer);
+    hudTimer = setTimeout(() => {
+      const anyOpen = modals.some(id => document.getElementById(id).classList.contains('open'));
+      if (!anyOpen) document.body.classList.add('hud-hidden');
+    }, 4500);
+  }
+  window.addEventListener('mousemove', revealHud);
+  window.addEventListener('mousedown', revealHud);
+  revealHud();
+
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    const k = e.key.toLowerCase();
+    if (k >= '1' && k <= '5') { setMode(Number(k) - 1); state.lastVjSwitch = performance.now(); }
+    else if (k === 'a') autoVjBtn.click();
+    else if (k === 'f') toggleFullscreen();
+    else if (k === 'c') openModal('cropModal');
+    else if (k === 'h') { forceHideHud = !forceHideHud; document.body.classList.toggle('hud-hidden', forceHideHud); }
+    else if (k === 't') editTrackInfo();
+    else if (k === 'escape') closeAllModals();
+  });
+
+  const initGrad = liveCoverCtx.createLinearGradient(0, 0, 132, 132);
+  initGrad.addColorStop(0, '#4f7cff');
+  initGrad.addColorStop(0.5, '#a855f7');
+  initGrad.addColorStop(1, '#00d4b6');
+  liveCoverCtx.fillStyle = initGrad;
+  liveCoverCtx.fillRect(0, 0, 132, 132);
+
+  updateSwatchesUI();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
